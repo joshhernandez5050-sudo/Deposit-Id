@@ -1,0 +1,26 @@
+const assert = require('assert');
+const { nextTest, findings, isDone, canContinue, clearAfter, why } = require('./app.js');
+const names = a => findings(a).map(x => x[0]);
+let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok -', name); };
+
+t('first test is hexane', () => assert.strictEqual(nextTest({}), 'hexane'));
+t('stops at first yes by default', () => assert.strictEqual(nextTest({ hexane: 'yes' }), null));
+t('continues after yes when more=true', () => assert.strictEqual(nextTest({ hexane: 'yes' }, true), 'xylene'));
+t('stop flag ends testing', () => assert.strictEqual(nextTest({ hexane: 'yes' }, true, true), null));
+t('wax finding', () => assert.deepStrictEqual(names({ hexane: 'yes' }), ['Paraffin / wax']));
+t('asphaltene', () => assert.deepStrictEqual(names({ hexane: 'no', xylene: 'yes' }), ['Asphaltene']));
+t('salt', () => assert.deepStrictEqual(names({ hexane: 'no', xylene: 'no', water: 'yes' }), ['Water-soluble salt (likely NaCl)']));
+const acid = (fizz, h2s) => ({ hexane: 'no', xylene: 'no', water: 'no', hcl: 'yes', fizz, h2s });
+t('acid asks fizz then h2s', () => { const a = { hexane: 'no', xylene: 'no', water: 'no', hcl: 'yes' }; assert.strictEqual(nextTest(a), 'fizz'); a.fizz = 'weak'; assert.strictEqual(nextTest(a), 'h2s'); });
+t('CaCO3', () => assert.deepStrictEqual(names(acid('strong', 'no')), ['CaCO3 (calcium carbonate)']));
+t('FeCO3', () => assert.deepStrictEqual(names(acid('weak', 'no')), ['FeCO3 (iron carbonate)']));
+t('FeS', () => assert.deepStrictEqual(names(acid('none', 'yes')), ['FeS (iron sulfide)']));
+t('FeS + strong fizz flags possible CaCO3', () => assert.deepStrictEqual(names(acid('strong', 'yes')), ['FeS (iron sulfide)', 'CaCO3 (calcium carbonate), possible']));
+t('no fizz no H2S is not named as a scale', () => assert.ok(names(acid('none', 'no'))[0].startsWith('Acid-soluble')));
+t('converter CaSO4', () => assert.deepStrictEqual(names({ hexane: 'no', xylene: 'no', water: 'no', hcl: 'no', converter: 'yes' }), ['CaSO4 (calcium sulfate)']));
+t('all no -> sand or clay note', () => assert.ok(names({ hexane: 'no', xylene: 'no', water: 'no', hcl: 'no', converter: 'no' })[0].startsWith('Remaining solid')));
+t('mixed deposit: wax then acid scale', () => { const a = { hexane: 'yes', xylene: 'no', water: 'no', hcl: 'yes', fizz: 'strong', h2s: 'no' }; assert.strictEqual(isDone(a, true), false); a.converter = 'no'; assert.strictEqual(isDone(a, true), true); assert.deepStrictEqual(names(a), ['Paraffin / wax', 'CaCO3 (calcium carbonate)', 'Remaining solid: appears to be sand or clay']); });
+t('canContinue only after early positive', () => { assert.strictEqual(canContinue({ hexane: 'yes' }), true); assert.strictEqual(canContinue({ hexane: 'yes' }, true), false); assert.strictEqual(canContinue({ hexane: 'no', xylene: 'no', water: 'no', hcl: 'no', converter: 'yes' }), false); });
+t('clearAfter removes later answers', () => { const a = { hexane: 'no', xylene: 'yes', water: 'no' }; clearAfter(a, 'xylene'); assert.deepStrictEqual(a, { hexane: 'no', xylene: 'yes' }); });
+t('why explains acid result', () => assert.ok(why('FeCO3 (iron carbonate)', acid('weak', 'no')).includes('weak or slow bubbling')));
+console.log(n + ' tests passed');

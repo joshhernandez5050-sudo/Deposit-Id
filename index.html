@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Deposit identification screening log for oilfield solids based on a sequential solubility chart.">
+<meta name="theme-color" content="#1f1c17">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Deposit ID">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Deposit ID · Solids Analysis Log</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="brand"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5c3.6 4.6 6 8 6 11.2A6 6 0 0 1 6 13.7C6 10.5 8.4 7.1 12 2.5Z" fill="currentColor"/></svg><span>Deposit ID</span></div><div class="ctx" id="ctx"></div></header>
+<main class="wrap"><div id="app"></div></main>
+<div id="update" class="update" role="status" hidden>New version ready. <button type="button" class="btn sm" id="reload">Reload</button></div>
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) document.getElementById('update').hidden = false; });
+  document.getElementById('reload').onclick = () => location.reload();
+}
+</script>
+</body>
+</html>
